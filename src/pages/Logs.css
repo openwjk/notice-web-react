@@ -1,0 +1,268 @@
+.logs-page,
+.logs-page body {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.logs-page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100vh;
+  padding: 10px 10px 14px;
+  background: #f4f7fb;
+}
+
+.control-panel {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  padding: 8px;
+  border: 1px solid #dbe5f5;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.level-scroll {
+  display: flex;
+  white-space: nowrap;
+  overflow-x: auto;
+  gap: 5px;
+}
+
+.level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-width: 48px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: #f0f4f2;
+  color: #58685f;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.level.active {
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.level:hover {
+  opacity: 0.78;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  margin-top: 7px;
+  gap: 5px;
+}
+
+.status,
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 29px;
+  border-radius: 15px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.status {
+  flex: 1;
+  min-width: 0;
+}
+
+.status.live {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status.paused {
+  background: #f0f4f2;
+  color: #68766d;
+}
+
+.action {
+  flex: 0 0 56px;
+  background: #eef4ff;
+  color: #2563eb;
+}
+
+.action.muted {
+  background: #f0f4f2;
+  color: #46534b;
+}
+
+.time-panel {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid #edf1ee;
+}
+
+.time-filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 5px;
+}
+
+.time-picker {
+  display: block;
+  min-width: 0;
+}
+
+.time-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 29px;
+  padding: 0 9px;
+  border-radius: 15px;
+  background: #f0f4f2;
+  color: #58685f;
+  font-size: 12px;
+  border: none;
+  outline: none;
+  cursor: pointer;
+}
+
+.time-input:focus {
+  background: #eef4ff;
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.clear-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 27px;
+  margin-top: 5px;
+  border-radius: 14px;
+  background: #f0f4f2;
+  color: #46534b;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.terminal {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  height: 0;
+  margin-top: 8px;
+  padding: 9px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #dbeafe;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.empty {
+  padding: 40px 10px;
+  color: rgba(216, 243, 223, 0.62);
+  font-size: 12px;
+  text-align: center;
+}
+
+.log-row {
+  padding: 6px 0 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.log-head {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.log-time,
+.log-level,
+.log-logger {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-time {
+  flex: 0 0 130px;
+  color: #8aa395;
+  font-size: 10px;
+}
+
+.log-level {
+  flex: 0 0 42px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.log-logger {
+  flex: 1;
+  min-width: 0;
+  color: #9bb2a4;
+  font-size: 10px;
+}
+
+.log-message {
+  display: block;
+  margin-top: 4px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: #dbeafe;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.stack-panel {
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 7px;
+  border: 1px solid rgba(248, 113, 113, 0.34);
+  border-radius: 5px;
+  background: rgba(127, 29, 29, 0.22);
+}
+
+.stack-title {
+  display: block;
+  margin-bottom: 5px;
+  color: #fecaca;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.log-throwable {
+  display: block;
+  color: #fee2e2;
+  font-size: 10px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.log-row.info .log-level {
+  color: #93c5fd;
+}
+
+.log-row.warn .log-level {
+  color: #fbbf24;
+}
+
+.log-row.error .log-level {
+  color: #fb7185;
+}
+
+.log-row.debug .log-level {
+  color: #a7f3d0;
+}
