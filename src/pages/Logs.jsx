@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiRequest } from '../utils/request';
+import { DatePickerWheel, TimePickerWheel } from '../components/WheelPicker';
 import './Logs.css';
 
 const LEVELS = [
@@ -15,10 +16,6 @@ const LIVE_MAX_LOG_ROWS = 320;
 const RANGE_MAX_LOG_ROWS = 5000;
 const RANGE_AUTO_PAGE_LIMIT = 50;
 
-function pad(value) {
-  return value < 10 ? `0${value}` : `${value}`;
-}
-
 function getValidLevel(level) {
   return LEVELS.some(item => item.key === level) ? level : 'ALL';
 }
@@ -26,13 +23,6 @@ function getValidLevel(level) {
 function buildDateTime(date, time, defaultTime) {
   if (!date) return '';
   return `${date}T${time || defaultTime}:00`;
-}
-
-function formatDate(date) {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${year}-${month}-${day}`;
 }
 
 function toLogItem(entry) {
@@ -61,7 +51,6 @@ function mergeLogEntries(prefix, suffix) {
 export default function Logs() {
   const [activeLevel, setActiveLevel] = useState('ALL');
   const [logs, setLogs] = useState([]);
-  const [cursor, setCursor] = useState(0);
   const [live, setLive] = useState(true);
   const [loading, setLoading] = useState(false);
   const [loadingPrevious, setLoadingPrevious] = useState(false);
@@ -71,11 +60,17 @@ export default function Logs() {
   const [startTime, setStartTime] = useState('');
   const [endDate, setEndDate] = useState('');
   const [endTime, setEndTime] = useState('');
+  const [showStartPicker, setShowStartPicker] = useState(null); // 'date' | 'time' | null
+  const [showEndPicker, setShowEndPicker] = useState(null);
 
   const timerRef = useRef(null);
   const logFetchSeqRef = useRef(0);
   const terminalRef = useRef(null);
   const logsRef = useRef([]);
+
+  // 查询参数的 ref，确保 fetchLogs 能拿到最新值
+  const filtersRef = useRef({ activeLevel, startDate, startTime, endDate, endTime, readingHistory });
+  filtersRef.current = { activeLevel, startDate, startTime, endDate, endTime, readingHistory };
 
   // Keep logsRef in sync
   useEffect(() => {
@@ -90,17 +85,14 @@ export default function Logs() {
     return Boolean(endDate);
   }, [endDate]);
 
-  const getMaxLogRows = useCallback(() => {
-    return hasTimeFilter() || readingHistory ? RANGE_MAX_LOG_ROWS : LIVE_MAX_LOG_ROWS;
-  }, [hasTimeFilter, readingHistory]);
-
   const getEmptyText = useCallback(() => {
     if (startDate || endDate) return '该时间范围暂无日志';
     return activeLevel === 'ALL' ? '暂无日志' : '暂无该级别日志';
   }, [startDate, endDate, activeLevel]);
 
-  const fetchLogs = useCallback(async (reset = false) => {
-    if (loading) return;
+  // 核心查询方法：接受参数而非依赖 state，避免闭包陷阱
+  const fetchLogs = useCallback(async (reset = false, overrideFilters) => {
+    if (loading && !reset) return;
     const seq = ++logFetchSeqRef.current;
     setLoading(true);
     if (reset) {
@@ -108,17 +100,25 @@ export default function Logs() {
       setReadingHistory(false);
     }
 
-    const after = reset ? 0 : cursor;
-    const query = [`after=${after}`, `limit=${LOG_PAGE_SIZE}`];
-    if (activeLevel !== 'ALL') query.push(`level=${encodeURIComponent(activeLevel)}`);
-    const start = buildDateTime(startDate, startTime, '00:00');
-    const end = buildDateTime(endDate, endTime, '23:59');
+    const filters = overrideFilters || filtersRef.current;
+    const level = filters.activeLevel;
+    const sDate = filters.startDate;
+    const sTime = filters.startTime;
+    const eDate = filters.endDate;
+    const eTime = filters.endTime;
+    const isReadingHistory = filters.readingHistory;
+
+    const query = [`after=0`, `limit=${LOG_PAGE_SIZE}`];
+    if (level !== 'ALL') query.push(`level=${encodeURIComponent(level)}`);
+    const start = buildDateTime(sDate, sTime, '00:00');
+    const end = buildDateTime(eDate, eTime, '23:59');
     if (start) query.push(`start=${encodeURIComponent(start)}`);
     if (end) query.push(`end=${encodeURIComponent(end)}`);
 
     let page = 0;
-    let currentAfter = after;
+    let currentAfter = 0;
     let shouldContinue = true;
+    const hasTime = Boolean(sDate || eDate);
 
     while (shouldContinue) {
       try {
@@ -134,15 +134,13 @@ export default function Logs() {
           const merged = reset && page === 0
             ? displayEntries
             : mergeLogEntries(displayEntries, prev);
-          const maxRows = hasTimeFilter() || readingHistory ? RANGE_MAX_LOG_ROWS : LIVE_MAX_LOG_ROWS;
+          const maxRows = hasTime || isReadingHistory ? RANGE_MAX_LOG_ROWS : LIVE_MAX_LOG_ROWS;
           return merged.slice(0, maxRows).map(toLogItem);
         });
 
-        setCursor(newCursor);
-
         // Check if we should continue fetching
         const shouldContinueRange = (
-          hasTimeFilter() &&
+          hasTime &&
           entries.length >= LOG_PAGE_SIZE &&
           newCursor && newCursor > currentAfter &&
           page + 1 < RANGE_AUTO_PAGE_LIMIT
@@ -151,7 +149,6 @@ export default function Logs() {
         if (shouldContinueRange) {
           page++;
           currentAfter = newCursor;
-          // Update query with new after value
           query[0] = `after=${currentAfter}`;
         } else {
           shouldContinue = false;
@@ -162,7 +159,7 @@ export default function Logs() {
     }
 
     setLoading(false);
-  }, [loading, cursor, activeLevel, startDate, startTime, endDate, endTime, hasTimeFilter, readingHistory]);
+  }, [loading]);
 
   const loadPreviousLogs = useCallback(async () => {
     if (loading || loadingPrevious || !hasMoreBefore || !logs.length) return;
@@ -198,14 +195,46 @@ export default function Logs() {
     }
   }, [loading, loadingPrevious, hasMoreBefore, activeLevel, startDate, startTime, endDate, endTime, hasTimeFilter]);
 
+  // 增量拉取（轮询用）
+  const fetchIncremental = useCallback(async () => {
+    const currentLogs = logsRef.current;
+    const after = currentLogs.length ? currentLogs[0]?.sequence || 0 : 0;
+    const level = filtersRef.current.activeLevel;
+    const sDate = filtersRef.current.startDate;
+    const sTime = filtersRef.current.startTime;
+    const eDate = filtersRef.current.endDate;
+    const eTime = filtersRef.current.endTime;
+
+    const query = [`after=${after}`, `limit=${LOG_PAGE_SIZE}`];
+    if (level !== 'ALL') query.push(`level=${encodeURIComponent(level)}`);
+    const start = buildDateTime(sDate, sTime, '00:00');
+    const end = buildDateTime(eDate, eTime, '23:59');
+    if (start) query.push(`start=${encodeURIComponent(start)}`);
+    if (end) query.push(`end=${encodeURIComponent(end)}`);
+
+    try {
+      const payload = await apiRequest({ path: `/api/system/logs?${query.join('&')}`, method: 'GET' });
+      const data = payload.data || {};
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      if (!entries.length) return;
+      const displayEntries = entries.slice().reverse();
+      setLogs(prev => {
+        const merged = mergeLogEntries(displayEntries, prev);
+        return merged.slice(0, LIVE_MAX_LOG_ROWS).map(toLogItem);
+      });
+    } catch {
+      // ignore
+    }
+  }, []);
+
   // Start/stop polling
   const startPolling = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (!live || hasEndTimeFilter()) return;
     timerRef.current = setInterval(() => {
-      fetchLogs(false);
+      fetchIncremental();
     }, 2000);
-  }, [live, hasEndTimeFilter, fetchLogs]);
+  }, [live, hasEndTimeFilter, fetchIncremental]);
 
   const stopPolling = useCallback(() => {
     if (timerRef.current) {
@@ -235,55 +264,97 @@ export default function Logs() {
     }
   }, [logs, readingHistory]);
 
+  // 点击级别按钮：立即用新级别查询
   const selectLevel = (level) => {
     const validLevel = getValidLevel(level);
+    stopPolling();
     setActiveLevel(validLevel);
-    setCursor(0);
     setLogs([]);
     setHasMoreBefore(true);
     setReadingHistory(false);
-    // Fetch with new level
-    setTimeout(() => fetchLogs(true), 0);
+    // 直接传参，绕过 state 闭包问题
+    const filters = { ...filtersRef.current, activeLevel: validLevel };
+    logFetchSeqRef.current++;
+    setLoading(true);
+    fetchLogs(true, filters);
   };
 
+  // 切换实时刷新
   const toggleLive = () => {
     if (!live && hasEndTimeFilter()) {
       stopPolling();
       setLive(false);
-      alert('结束时间筛选下不支持实时刷新');
       return;
     }
     const newLive = !live;
     setLive(newLive);
     if (newLive) {
+      // 切换到实时时，重置查询
+      setLogs([]);
+      setHasMoreBefore(true);
+      setReadingHistory(false);
+      fetchLogs(true);
       startPolling();
-      fetchLogs(false);
     } else {
       stopPolling();
     }
   };
 
+  // 刷新按钮：按当前筛选条件重新查询
   const refreshNow = () => {
-    fetchLogs(hasTimeFilter() || readingHistory);
+    stopPolling();
+    setLogs([]);
+    setHasMoreBefore(true);
+    setReadingHistory(false);
+    fetchLogs(true);
+    if (live && !hasEndTimeFilter()) {
+      startPolling();
+    }
   };
 
+  // 清屏按钮：清空本地日志并重新查询
   const clearLocal = () => {
+    stopPolling();
     setLogs([]);
     setHasMoreBefore(true);
     setLoadingPrevious(false);
     setReadingHistory(false);
+    fetchLogs(true);
+    if (live && !hasEndTimeFilter()) {
+      startPolling();
+    }
   };
 
+  // 清除时间筛选
   const clearTimeFilter = () => {
     setStartDate('');
     setStartTime('');
     setEndDate('');
     setEndTime('');
-    setCursor(0);
+    stopPolling();
     setLogs([]);
     setHasMoreBefore(true);
     setReadingHistory(false);
-    setTimeout(() => fetchLogs(true), 0);
+    const filters = { ...filtersRef.current, startDate: '', startTime: '', endDate: '', endTime: '' };
+    logFetchSeqRef.current++;
+    fetchLogs(true, filters);
+    if (live) {
+      startPolling();
+    }
+  };
+
+  // 时间筛选变更通用处理
+  const handleTimeChange = (newFilters) => {
+    stopPolling();
+    setLogs([]);
+    setHasMoreBefore(true);
+    setReadingHistory(false);
+    if (newFilters.endDate) {
+      setLive(false);
+    }
+    const filters = { ...filtersRef.current, ...newFilters };
+    logFetchSeqRef.current++;
+    fetchLogs(true, filters);
   };
 
   return (
@@ -310,59 +381,82 @@ export default function Logs() {
         <div className="time-panel">
           <div className="time-filter-row">
             <div className="time-picker">
-              <input
-                type="datetime-local"
-                className="time-input"
-                value={startDate ? `${startDate}T${startTime || '00:00'}` : ''}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val) {
-                    const [d, t] = val.split('T');
-                    setStartDate(d);
-                    setStartTime(t);
-                  } else {
-                    setStartDate('');
-                    setStartTime('');
-                  }
-                  setCursor(0);
-                  setLogs([]);
-                  setHasMoreBefore(true);
-                  setReadingHistory(false);
-                  setTimeout(() => fetchLogs(true), 0);
-                }}
-                placeholder="开始时间"
-              />
+              <div
+                className={`time-input date-trigger ${startDate ? 'has-value' : ''}`}
+                onClick={() => setShowStartPicker('date')}
+              >
+                {startDate || '开始日期'}
+              </div>
             </div>
             <div className="time-picker">
-              <input
-                type="datetime-local"
-                className="time-input"
-                value={endDate ? `${endDate}T${endTime || '23:59'}` : ''}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val) {
-                    const [d, t] = val.split('T');
-                    setEndDate(d);
-                    setEndTime(t);
-                    setLive(false);
-                  } else {
-                    setEndDate('');
-                    setEndTime('');
-                  }
-                  setCursor(0);
-                  setLogs([]);
-                  setHasMoreBefore(true);
-                  setReadingHistory(false);
-                  setTimeout(() => fetchLogs(true), 0);
-                }}
-                placeholder="结束时间"
-              />
+              <div
+                className={`time-input time date-trigger ${endDate ? 'has-value' : ''}`}
+                onClick={() => setShowEndPicker('date')}
+              >
+                {endDate || '结束日期'}
+              </div>
             </div>
           </div>
           {(startDate || endDate) && (
             <div className="clear-time" onClick={clearTimeFilter}>清除时间筛选</div>
           )}
         </div>
+        {showStartPicker === 'date' && (
+          <DatePickerWheel
+            value={startDate || undefined}
+            onChange={v => setStartDate(v)}
+            onConfirm={v => {
+              setStartDate(v);
+              setShowStartPicker('time');
+            }}
+            onCancel={() => setShowStartPicker(null)}
+            title="选择开始日期"
+          />
+        )}
+        {showStartPicker === 'time' && (
+          <TimePickerWheel
+            value={startTime || '00:00'}
+            onChange={v => setStartTime(v)}
+            onConfirm={v => {
+              setStartTime(v);
+              setShowStartPicker(null);
+              handleTimeChange({ startDate, startTime: v });
+            }}
+            onCancel={() => {
+              setShowStartPicker(null);
+              handleTimeChange({ startDate, startTime });
+            }}
+            title="选择开始时间"
+          />
+        )}
+        {showEndPicker === 'date' && (
+          <DatePickerWheel
+            value={endDate || undefined}
+            onChange={v => setEndDate(v)}
+            onConfirm={v => {
+              setEndDate(v);
+              setShowEndPicker('time');
+            }}
+            onCancel={() => setShowEndPicker(null)}
+            title="选择结束日期"
+          />
+        )}
+        {showEndPicker === 'time' && (
+          <TimePickerWheel
+            value={endTime || '23:59'}
+            onChange={v => setEndTime(v)}
+            onConfirm={v => {
+              setEndTime(v);
+              setShowEndPicker(null);
+              handleTimeChange({ endDate, endTime: v });
+            }}
+            onCancel={() => {
+              setShowEndPicker(null);
+              handleTimeChange({ endDate, endTime });
+            }}
+            title="选择结束时间"
+          />
+        )}
       </div>
 
       <div

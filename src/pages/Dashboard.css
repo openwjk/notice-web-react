@@ -1,8 +1,8 @@
 .dashboard-page {
   box-sizing: border-box;
-  min-height: 100vh;
-  padding: 14px 12px 20px;
-  background: #f4f7fb;
+  min-height: 100%;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: #f0f4f8;
 }
 
 .overview,
@@ -12,11 +12,11 @@
 .recent-item,
 .empty {
   box-sizing: border-box;
-  border: 1px solid #dbe5f5;
-  border-radius: 6px;
+  border: none;
+  border-radius: 16px;
   background: #ffffff;
   cursor: pointer;
-  transition: opacity 0.15s;
+  transition: all 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .overview:hover,
@@ -24,57 +24,72 @@
 .type-card:hover,
 .module-card:hover,
 .recent-item:hover {
-  opacity: 0.82;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
 }
 
 .overview {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 85px;
-  padding: 14px;
-  background: #1d4ed8;
+  min-height: 96px;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
   color: #ffffff;
+  box-shadow: 0 8px 28px rgba(37, 99, 235, 0.32);
 }
 
 .overview-label {
   display: block;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.78);
   font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
 }
 
 .overview-num {
   display: block;
-  margin-top: 4px;
-  font-size: 36px;
-  font-weight: 700;
+  margin-top: 6px;
+  font-size: 40px;
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: -1.5px;
 }
 
 .overview-action {
   display: flex;
   align-items: center;
-  color: #bfdbfe;
+  color: rgba(255, 255, 255, 0.9);
   font-size: 13px;
   font-weight: 600;
+  gap: 4px;
+  padding: 8px 14px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(4px);
+  transition: all 0.2s ease;
+}
+
+.overview-action:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .arrow {
-  margin-left: 4px;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
 }
 
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 7px;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .stat-card {
-  min-height: 77px;
-  padding: 9px;
+  min-height: 84px;
+  padding: 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
 .stat-name,
@@ -91,23 +106,27 @@
 }
 
 .stat-name {
-  color: #66746b;
+  color: #64748b;
   font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .stat-num {
   display: block;
-  margin-top: 5px;
-  color: #2563eb;
-  font-size: 21px;
-  font-weight: 700;
+  margin-top: 8px;
+  font-size: 26px;
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.5px;
 }
 
 .stat-desc {
-  margin-top: 5px;
-  color: #85918a;
+  margin-top: 6px;
+  color: #94a3b8;
   font-size: 10px;
+  font-weight: 500;
 }
 
 .stat-card.blue .stat-num {
@@ -115,78 +134,86 @@
 }
 
 .stat-card.amber .stat-num {
-  color: #d97706;
+  color: #f59e0b;
 }
 
 .section-head {
   display: flex;
   justify-content: space-between;
-  margin: 14px 1px 7px;
+  margin: 20px 2px 10px;
 }
 
 .section-title {
   display: block;
-  color: #111827;
-  font-size: 14px;
-  font-weight: 700;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
 }
 
 .type-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 10px;
 }
 
 .type-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 66px;
-  padding: 10px;
+  min-height: 74px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
 .type-card.soft-blue {
-  background: #eff6ff;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
 }
 
 .type-card.pale-blue {
-  background: #f8fbff;
+  background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
 }
 
 .type-name {
-  color: #1f2937;
-  font-size: 13px;
+  color: #1e293b;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .type-desc {
   max-width: 105px;
   margin-top: 4px;
-  color: #7b8780;
+  color: #64748b;
   font-size: 11px;
+  font-weight: 500;
 }
 
 .type-num {
   flex: 0 0 auto;
   margin-left: 8px;
-  color: #2563eb;
-  font-size: 24px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.5px;
+}
+
+.type-card.soft-blue .type-num {
+  color: #2563eb;
 }
 
 .type-card.pale-blue .type-num {
-  color: #1d4ed8;
+  color: #0284c7;
 }
 
 .module-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 61px;
-  padding: 11px;
-  background: #0f172a;
+  min-height: 68px;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   color: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
 }
 
 .module-name,
@@ -198,36 +225,47 @@
 }
 
 .module-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
+  letter-spacing: -0.2px;
 }
 
 .module-desc {
   max-width: 210px;
   margin-top: 4px;
-  color: rgba(255, 255, 255, 0.68);
+  color: rgba(255, 255, 255, 0.6);
   font-size: 11px;
+  font-weight: 500;
 }
 
 .module-action {
   flex: 0 0 auto;
   margin-left: 8px;
-  color: #bfdbfe;
+  padding: 8px 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
   font-size: 12px;
   font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.module-action:hover {
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .recent-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .recent-item {
   display: flex;
   align-items: center;
-  min-height: 58px;
-  padding: 9px;
+  min-height: 64px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
 .recent-main {
@@ -236,29 +274,33 @@
 }
 
 .recent-title {
-  color: #17211b;
+  color: #0f172a;
   font-size: 14px;
   font-weight: 700;
+  letter-spacing: -0.2px;
 }
 
 .recent-summary {
   margin-top: 4px;
-  color: #69776e;
+  color: #64748b;
   font-size: 11px;
+  font-weight: 500;
 }
 
 .recent-meta {
   flex: 0 0 64px;
-  margin-left: 9px;
-  color: #87938b;
+  margin-left: 12px;
+  color: #94a3b8;
   font-size: 11px;
+  font-weight: 500;
   line-height: 1.6;
   text-align: right;
 }
 
 .empty {
-  padding: 16px;
-  color: #7b8780;
-  font-size: 12px;
+  padding: 28px;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 500;
   text-align: center;
 }

@@ -1,32 +1,5 @@
-# Compiled class file
-.class
-
-# Log file
-.log
-
-# BlueJ files
-.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp
-
-# Package Files #
-.jar
-.war
-.ear
-.zip
-.tar.gz
-.rar
-.smarttomcat
-
-# virtual machine crash logs, see httpwww.java.comendownloadhelperror_hotspot.xml
-hs_err_pid
-hs_err*.log
-
-# project setting
-target
-*.iml
-*.ipr
-*.iws
-.idea
 node_modules
+dist
+*.log
+.idea
+*.iml

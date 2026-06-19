@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../utils/request';
+import { showConfirm } from '../utils/alert';
 import './List.css';
 
 const TABS = [
@@ -133,7 +134,7 @@ export default function List() {
   };
 
   const removeReminder = async (id) => {
-    if (!window.confirm('删除后会标记为已删除，不会从 JSON 中物理移除。确定删除？')) {
+    if (!await showConfirm('删除后会标记为已删除，不会从 JSON 中物理移除。确定删除？')) {
       return;
     }
     setLoading(true);
@@ -208,8 +209,10 @@ export default function List() {
     <div className="page list-page">
       {loading && (
         <div className="loading-mask">
-          <div className="loading-spinner"></div>
-          <span className="loading-text">加载中</span>
+          <div className="loading-card">
+            <div className="loading-spinner"></div>
+            <span className="loading-text">加载中</span>
+          </div>
         </div>
       )}
 
@@ -261,10 +264,6 @@ export default function List() {
                   <span className="meta">{item.typeLabel} · {item.meta}</span>
                 </div>
               </div>
-            </div>
-            <div className="actions desktop-actions">
-              <button className="link-button" onClick={() => editReminder(item.id)}>编辑</button>
-              <button className="link-button danger" onClick={() => removeReminder(item.id)}>删除</button>
             </div>
           </div>
         ))}

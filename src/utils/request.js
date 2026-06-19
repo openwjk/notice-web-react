@@ -1,119 +1,112 @@
-const BASE_URL = '/api';
+const TOKEN_STORAGE_KEY = 'notice_token';
 
-const USER_ID_STORAGE_KEY = 'noticeUserId';
-
-let pendingIdCallbacks = [];
-let resolvingId = false;
-
-function getUserId() {
-  return localStorage.getItem(USER_ID_STORAGE_KEY) || localStorage.getItem('userId') || '';
+function getToken() {
+  return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
 }
 
-function setUserId(id) {
-  if (id) {
-    localStorage.setItem(USER_ID_STORAGE_KEY, id);
+function setToken(token) {
+  if (token) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
   }
 }
 
-function clearUserId() {
-  localStorage.removeItem(USER_ID_STORAGE_KEY);
+function clearToken() {
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
-function isEmptyObject(value) {
-  return value && Object.prototype.toString.call(value) === '[object Object]' && !Object.keys(value).length;
+/**
+ * 发送验证码请求
+ */
+async function requestCode() {
+  const response = await fetch(`/api/auth/code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  });
+  const data = await response.json().catch(() => ({}));
+  return data;
 }
 
-function finishUserId(userId) {
-  resolvingId = false;
-  const callbacks = pendingIdCallbacks;
-  pendingIdCallbacks = [];
-  callbacks.forEach(callback => callback(userId));
-}
-
-function ensureUserId(callback) {
-  const cachedId = getUserId();
-  if (cachedId) {
-    callback(cachedId);
-    return;
+/**
+ * 使用验证码登录
+ */
+async function loginWithCode(code) {
+  const response = await fetch(`/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (data.success && data.data && data.data.token) {
+    setToken(data.data.token);
   }
-
-  pendingIdCallbacks.push(callback);
-  if (resolvingId) {
-    return;
-  }
-
-  resolvingId = true;
-  // In web context, we generate a persistent user ID or use a simple auth flow
-  // For compatibility with the backend that expects a wxid, we generate a UUID
-  const newId = 'web-' + crypto.randomUUID();
-  setUserId(newId);
-  finishUserId(newId);
+  return data;
 }
 
+/**
+ * 检查是否已登录（Token 存在）
+ */
+function isLoggedIn() {
+  return !!getToken();
+}
+
+/**
+ * 带认证的请求封装
+ */
 function request(options) {
-  requestWithUserId(options, false);
-}
+  const token = getToken();
+  const url = options.path;
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...(options.header || {})
+  };
 
-function requestWithUserId(options, retried) {
-  ensureUserId((userId) => {
-    if (!userId) {
-      const error = { message: 'missing userId' };
+  const fetchOptions = {
+    method: options.method || 'GET',
+    headers
+  };
+
+  if (options.data && options.method !== 'GET') {
+    fetchOptions.body = JSON.stringify(options.data);
+  }
+
+  let status = 0;
+  fetch(url, fetchOptions)
+    .then((res) => {
+      status = res.status;
+      return res.json().catch(() => ({}));
+    })
+    .then((data) => {
+      if (status === 401) {
+        clearToken();
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+        if (options.fail) {
+          options.fail({ message: '未登录或登录已过期', statusCode: 401 });
+        }
+        if (options.complete) {
+          options.complete();
+        }
+        return;
+      }
+      if (options.success) {
+        options.success({ statusCode: status, data });
+      }
+    })
+    .catch((error) => {
       if (options.fail) {
         options.fail(error);
       }
+    })
+    .finally(() => {
       if (options.complete) {
-        options.complete(error);
+        options.complete();
       }
-      return;
-    }
-
-    let skipComplete = false;
-    const url = BASE_URL + options.path;
-    const fetchOptions = {
-      method: options.method || 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'wxid': userId,
-        'X-Wx-Id': userId,
-        ...(options.header || {})
-      }
-    };
-
-    if (options.data && options.method !== 'GET') {
-      fetchOptions.body = JSON.stringify(options.data);
-    }
-
-    let status = 0;
-    fetch(url, fetchOptions)
-      .then((res) => {
-        status = res.status;
-        return res.json().catch(() => ({}));
-      })
-      .then((data) => {
-        const res = { statusCode: status, data };
-        if (isEmptyObject(res.data) && !retried) {
-          skipComplete = true;
-          clearUserId();
-          requestWithUserId(options, true);
-          return;
-        }
-        if (options.success) {
-          options.success(res);
-        }
-      })
-      .catch((error) => {
-        if (options.fail) {
-          options.fail(error);
-        }
-      })
-      .finally(() => {
-        if (!skipComplete && options.complete) {
-          options.complete();
-        }
-      });
-  });
+    });
 }
 
+/**
+ * Promise 风格的 API 请求
+ */
 function apiRequest(options) {
   return new Promise((resolve, reject) => {
     request({
@@ -125,15 +118,15 @@ function apiRequest(options) {
         if (res.statusCode >= 200 && res.statusCode < 300 && res.data && res.data.success !== false) {
           resolve(res.data);
         } else {
-          const message = res.statusCode === 401 ? 'Token 无效' : '后端请求失败';
+          const message = res.data && res.data.message ? res.data.message : '后端请求失败';
           reject(new Error(message));
         }
       },
       fail: (error) => {
-        reject(new Error('无法连接后端'));
+        reject(new Error(error.message || '无法连接后端'));
       }
     });
   });
 }
 
-export { request, apiRequest, ensureUserId, getUserId, setUserId };
+export { request, apiRequest, getToken, setToken, clearToken, isLoggedIn, requestCode, loginWithCode };

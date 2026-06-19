@@ -1,0 +1,113 @@
+.alert-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  background: rgba(15, 23, 42, 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: alertMaskIn 0.2s ease-out;
+}
+
+@keyframes alertMaskIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.alert-dialog {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 320px;
+  padding: 28px 24px 22px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.24);
+  animation: alertIn 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes alertIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.alert-icon-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.alert-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+}
+
+.alert-icon.confirm {
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+}
+
+.alert-message {
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.55;
+  text-align: center;
+  letter-spacing: -0.2px;
+  word-break: break-word;
+}
+
+.alert-btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.alert-btn {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 44px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+  transition: all 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.alert-btn.cancel {
+  background: #f1f5f9;
+  color: #64748b;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.alert-btn.cancel:hover {
+  background: #e2e8f0;
+}
+
+.alert-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.38);
+}
+
+.alert-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
+}

@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest, request } from '../utils/request';
+import { showAlert } from '../utils/alert';
+import { DatePickerWheel, TimePickerWheel } from '../components/WheelPicker';
 import './Editor.css';
 
 const TYPE_OPTIONS = [
@@ -97,6 +99,8 @@ export default function Editor() {
   const [fieldEmptyText, setFieldEmptyText] = useState('');
   const [testDate, setTestDate] = useState(getToday());
   const [testTime, setTestTime] = useState(getCurrentTime());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
   const [previewJson, setPreviewJson] = useState('');
   const [showCronPreviewDialog, setShowCronPreviewDialog] = useState(false);
   const [cronPreview, setCronPreview] = useState({ valid: false, message: '', nextTimes: [] });
@@ -107,6 +111,12 @@ export default function Editor() {
   const cronPreviewTimerRef = useRef(null);
   const pendingCronPreviewRef = useRef('');
   const execCodeSampleSeqRef = useRef(0);
+  const formRef = useRef(form);
+
+  // Keep formRef in sync with the latest form state
+  useEffect(() => {
+    formRef.current = form;
+  }, [form]);
 
   // Helper functions
   const getExecCodeOption = useCallback((code) => {
@@ -292,11 +302,13 @@ export default function Editor() {
 
   const applyExecCodeOptions = (execCodeOpts) => {
     setExecCodeOptions(execCodeOpts);
-    const currentCode = form.exeCode;
+    // Use formRef to avoid stale closure over `form`
+    const currentForm = formRef.current;
+    const currentCode = currentForm.exeCode;
     const matched = execCodeOpts.some(item => item.code === currentCode);
     const nextCode = matched ? currentCode : (execCodeOpts[0] ? execCodeOpts[0].code : '');
     const nextOption = execCodeOpts.find(item => item.code === nextCode);
-    const newForm = { ...form, exeCode: nextCode };
+    const newForm = { ...currentForm, exeCode: nextCode };
     if (newForm.type === 'flow' && !matched && nextOption) {
       newForm.title = nextOption.title;
       newForm.fields = createFieldsFromExecutionOption(nextOption);
@@ -316,7 +328,7 @@ export default function Editor() {
   // Event handlers
   const selectType = (type) => {
     if (isEditing) {
-      alert('编辑时不能修改提醒类型');
+      showAlert('编辑时不能修改提醒类型');
       return;
     }
     const newForm = { ...form, type };
@@ -418,7 +430,7 @@ export default function Editor() {
 
   const changeExecCode = (code) => {
     if (isEditing) {
-      alert('编辑时不能修改执行编码');
+      showAlert('编辑时不能修改执行编码');
       return;
     }
     const option = execCodeOptions.find(item => item.code === code);
@@ -444,12 +456,13 @@ export default function Editor() {
         const data = payload.data || {};
         const sample = data.sample || '{}';
         const fields = createFieldsFromSample(sample);
-        const newExecCodeOptions = execCodeOptions.map(item => {
+        setExecCodeOptions(prev => prev.map(item => {
           if (item.code !== code) return item;
           return { ...item, sample, fields };
-        });
-        setExecCodeOptions(newExecCodeOptions);
-        const newForm = { ...form, fields };
+        }));
+        // Use formRef to avoid stale closure
+        const currentForm = formRef.current;
+        const newForm = { ...currentForm, fields };
         setForm(newForm);
         refreshPreview(newForm);
       })
@@ -465,7 +478,7 @@ export default function Editor() {
   const showCronPreview = () => {
     const cron = (form.cron || '').trim();
     if (!cron) {
-      alert('请先填写 Cron 表达式');
+      showAlert('请先填写 Cron 表达式');
       return;
     }
     pendingCronPreviewRef.current = cron;
@@ -507,15 +520,15 @@ export default function Editor() {
     const currentForm = form;
     const normalized = normalizeForm(currentForm);
     if (!normalized.title || !normalized.cron) {
-      alert('请补全名称和 Cron');
+      showAlert('请补全名称和 Cron');
       return;
     }
     if (normalized.type === 'flow' && !normalized.exeCode) {
-      alert('请选择执行编码');
+      showAlert('请选择执行编码');
       return;
     }
     if (!testPassed || (form.cron || '').trim() !== (testedCron || '').trim()) {
-      alert('表达式变更后需重新测试');
+      showAlert('表达式变更后需重新测试');
       return;
     }
 
@@ -536,10 +549,10 @@ export default function Editor() {
         setForm(editorForm);
         refreshPreview(editorForm, { keepTestPassed: true });
       }
-      alert('已保存');
+      showAlert('已保存');
       setTimeout(() => navigate(-1), 350);
     } catch {
-      alert('保存失败');
+      showAlert('保存失败');
     } finally {
       setSaving(false);
       setLoading(false);
@@ -550,7 +563,7 @@ export default function Editor() {
     if (isEditing) {
       const target = reminders.find(item => item.id === editingId);
       if (!target) {
-        alert('未找到原配置');
+        showAlert('未找到原配置');
         return;
       }
       const editorForm = toEditorForm(target);
@@ -570,7 +583,7 @@ export default function Editor() {
   const testSend = async () => {
     const normalized = normalizeForm(form);
     if (normalized.type === 'flow' && !normalized.exeCode) {
-      alert('请选择执行编码');
+      showAlert('请选择执行编码');
       return;
     }
     setTestPassed(false);
@@ -583,14 +596,14 @@ export default function Editor() {
       if (data.sent) {
         setTestPassed(true);
         setTestedCron(form.cron);
-        alert('已发送测试提醒');
+        showAlert('已发送测试提醒');
       } else {
         setTestPassed(false);
         setTestedCron('');
-        alert(data.matched === false ? '测试日期未命中' : (data.message || '测试发送失败'));
+        showAlert(data.matched === false ? '测试日期未命中' : (data.message || '测试发送失败'));
       }
     } catch {
-      alert('测试发送失败');
+      showAlert('测试发送失败');
     } finally {
       setLoading(false);
     }
@@ -599,15 +612,17 @@ export default function Editor() {
   const copyPreview = () => {
     const normalized = normalizeForm(form);
     const json = JSON.stringify([buildPayload(normalized)], null, 2);
-    navigator.clipboard.writeText(json).then(() => alert('JSON 已复制'));
+    navigator.clipboard.writeText(json).then(() => showAlert('JSON 已复制'));
   };
 
-  return (
-    <div className="page editor-page">
+return (
+<div className="page editor-page">
       {loading && (
         <div className="loading-mask">
-          <div className="loading-spinner"></div>
-          <span className="loading-text">加载中</span>
+          <div className="loading-card">
+            <div className="loading-spinner"></div>
+            <span className="loading-text">加载中</span>
+          </div>
         </div>
       )}
 
@@ -690,19 +705,37 @@ export default function Editor() {
         <div className="field">
           <span className="field-label">测试时间</span>
           <div className="datetime-row">
-            <input
-              type="date"
-              className="datetime-input"
-              value={testDate}
-              onChange={(e) => { setTestDate(e.target.value); setTestPassed(false); setTestedCron(''); }}
-            />
-            <input
-              type="time"
-              className="datetime-input time"
-              value={testTime}
-              onChange={(e) => { setTestTime(e.target.value); setTestPassed(false); setTestedCron(''); }}
-            />
+            <div
+              className="datetime-input date-trigger"
+              onClick={() => setShowDatePicker(true)}
+            >
+              {testDate || '选择日期'}
+            </div>
+            <div
+              className="datetime-input time date-trigger"
+              onClick={() => setShowTimePicker(true)}
+            >
+              {testTime || '选择时间'}
+            </div>
           </div>
+          {showDatePicker && (
+            <DatePickerWheel
+              value={testDate}
+              onChange={v => setTestDate(v)}
+              onConfirm={v => { setTestDate(v); setShowDatePicker(false); setTestPassed(false); setTestedCron(''); }}
+              onCancel={() => setShowDatePicker(false)}
+              title="选择测试日期"
+            />
+          )}
+          {showTimePicker && (
+            <TimePickerWheel
+              value={testTime}
+              onChange={v => setTestTime(v)}
+              onConfirm={v => { setTestTime(v); setShowTimePicker(false); setTestPassed(false); setTestedCron(''); }}
+              onCancel={() => setShowTimePicker(false)}
+              title="选择测试时间"
+            />
+          )}
         </div>
 
         {form.type === 'flow' && (

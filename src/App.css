@@ -4,26 +4,41 @@
   box-sizing: border-box;
 }
 
-html, body {
-  min-height: 100vh;
-  background: #f4f7fb;
-  color: #17211b;
-  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+html {
+  height: 100%;
+  overflow: hidden;
+  --vvh: 100vh;
+  --vvt: 0px;
+}
+
+body {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #f0f4f8;
+  color: #1e293b;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
 }
 
 button {
   font: inherit;
   border: none;
   outline: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 input, textarea, select {
   font: inherit;
   border: none;
   outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 a {
@@ -32,11 +47,13 @@ a {
 }
 
 #root {
-  min-height: 100vh;
+  height: 100%;
+  overflow: hidden;
 }
 
 .app {
-  min-height: 100vh;
+  height: 100%;
+  overflow: hidden;
 }
 
 /* Scrollbar styling */
@@ -50,10 +67,29 @@ a {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(37, 99, 235, 0.2);
+  background: rgba(37, 99, 235, 0.15);
   border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(37, 99, 235, 0.4);
+  background: rgba(37, 99, 235, 0.3);
+}
+
+/* Page transition */
+.page {
+  height: var(--vvh, 100%);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  animation: pageIn 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

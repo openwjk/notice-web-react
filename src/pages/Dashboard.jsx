@@ -76,6 +76,7 @@ export default function Dashboard() {
 
   return (
     <div className="page dashboard-page">
+
       <div className="overview" onClick={() => navigateToList('all', 'all')}>
         <div>
           <span className="overview-label">配置总数</span>
