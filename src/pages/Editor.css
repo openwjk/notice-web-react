@@ -479,7 +479,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 16px;
+  padding: 4px 16px;
   padding-bottom: calc(var(--home-indicator-clearance, 16px) + var(--ios-bottom-bleed, 0px));
   border-top: 1px solid rgba(0, 0, 0, 0.04);
   background: rgba(255, 255, 255, 0.92);
@@ -494,23 +494,23 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  height: 42px;
+  height: 38px;
   margin: 0;
   padding: 0 4px;
-  border-radius: 12px;
+  border-radius: 19px;
   background: linear-gradient(135deg, #3b82f6, #2563eb);
   color: #ffffff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
   transition: all 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .bottom-button:hover:not(.disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.38);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.38);
 }
 
 .bottom-button.disabled {
