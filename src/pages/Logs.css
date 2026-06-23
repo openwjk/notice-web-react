@@ -2,7 +2,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  height: var(--vvh, 100%);
+  height: calc(var(--vvh, 100%) + var(--ios-bottom-bleed, 0px));
   padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
   background: #f0f4f8;
   overflow: hidden;
@@ -10,7 +10,7 @@
 
 .page.logs-page {
   overflow-y: hidden;
-  height: var(--vvh, 100%);
+  height: calc(var(--vvh, 100%) + var(--ios-bottom-bleed, 0px));
 }
 
 .control-panel {

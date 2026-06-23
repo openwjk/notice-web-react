@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-const CACHE_NAME = 'notice-pwa-v2';
+const CACHE_NAME = 'notice-pwa-v3';
 
 // 预缓存资源列表（由 vite-plugin-pwa injectManifest 自动注入到 self.__WB_MANIFEST）
 const PRECACHE_URLS = self.__WB_MANIFEST || [];

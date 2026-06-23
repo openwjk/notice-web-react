@@ -17,10 +17,11 @@
 .wheel-sheet {
   box-sizing: border-box;
   width: 100%;
+  margin-bottom: calc(var(--ios-bottom-bleed, 0px) * -1);
   border-radius: 16px 16px 0 0;
   background: #ffffff;
   animation: wSlideUp 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: calc(var(--home-indicator-clearance, 16px) + var(--ios-bottom-bleed, 0px));
 }
 
 @keyframes wSlideUp {

@@ -12,20 +12,31 @@ import './App.css';
 function App() {
   const [authenticated, setAuthenticated] = useState(isLoggedIn());
 
-  // Sync visualViewport height to CSS variable --vvh for reliable bottom positioning in PWA
+  // Keep the app sized to the full PWA window; iOS visualViewport can exclude
+  // the home-indicator area, which would leave a false bottom safe-area gap.
   useEffect(() => {
-    if (!window.visualViewport) return;
     const update = () => {
       const vv = window.visualViewport;
-      document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
-      document.documentElement.style.setProperty('--vvt', `${vv.offsetTop}px`);
+      const viewportHeight = vv ? vv.height + vv.offsetTop : 0;
+      const fullHeight = Math.max(
+        window.innerHeight || 0,
+        document.documentElement.clientHeight || 0,
+        viewportHeight
+      );
+
+      document.documentElement.style.setProperty('--vvh', `${fullHeight}px`);
+      document.documentElement.style.setProperty('--vvt', `${vv?.offsetTop || 0}px`);
     };
     update();
-    window.visualViewport.addEventListener('resize', update);
-    window.visualViewport.addEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    window.addEventListener('orientationchange', update);
+    window.visualViewport?.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('scroll', update);
     return () => {
-      window.visualViewport.removeEventListener('resize', update);
-      window.visualViewport.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      window.removeEventListener('orientationchange', update);
+      window.visualViewport?.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('scroll', update);
     };
   }, []);
 

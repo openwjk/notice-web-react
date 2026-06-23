@@ -15,7 +15,7 @@
 }
 
 .editor {
-  padding: 16px 16px calc(52px + env(safe-area-inset-bottom, 0px));
+  padding: 16px 16px calc(52px + var(--home-indicator-clearance, 16px) + var(--ios-bottom-bleed, 0px));
   border-radius: 0;
 }
 
@@ -472,16 +472,15 @@
 .bottom-bar {
   position: fixed;
   right: 0;
-  top: var(--vvh, 100vh);
+  bottom: calc(var(--ios-bottom-bleed, 0px) * -1);
   left: 0;
-  transform: translateY(-100%);
   z-index: 100;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 6px 16px;
-  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--home-indicator-clearance, 16px) + var(--ios-bottom-bleed, 0px));
   border-top: 1px solid rgba(0, 0, 0, 0.04);
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
