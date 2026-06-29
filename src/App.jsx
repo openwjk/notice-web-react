@@ -14,7 +14,11 @@ function App() {
 
   // Keep the app sized to the full PWA window; iOS visualViewport can exclude
   // the home-indicator area, which would leave a false bottom safe-area gap.
+  // Also fix the iOS PWA keyboard-dismiss bug: after keyboard closes, the page
+  // can remain scrolled up, exposing a safe-area gap at the bottom.
   useEffect(() => {
+    let prevKeyboardOpen = false;
+
     const update = () => {
       const vv = window.visualViewport;
       const viewportHeight = vv ? vv.height + vv.offsetTop : 0;
@@ -26,6 +30,16 @@ function App() {
 
       document.documentElement.style.setProperty('--vvh', `${fullHeight}px`);
       document.documentElement.style.setProperty('--vvt', `${vv?.offsetTop || 0}px`);
+
+      // Detect keyboard state change
+      const keyboardOpen = vv ? (window.innerHeight - vv.height > 80) : false;
+      if (prevKeyboardOpen && !keyboardOpen) {
+        // Keyboard just closed — force scroll reset to eliminate bottom safe-area gap
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+      }
+      prevKeyboardOpen = keyboardOpen;
     };
     update();
     window.addEventListener('resize', update);
